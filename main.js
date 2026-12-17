@@ -626,9 +626,25 @@ class ResearchTreeView extends ItemView {
       if (n.parent) n.parent.children.push(n);
       else roots.push(n);
     }
-    // Siblings: the main line first, dead ends last, so the main line reads straight across the top.
-    const rank = { main: 0, validated: 0, exploring: 1, abandoned: 2 };
-    for (const n of nodes.values()) n.children.sort((a, b) => rank[a.status] - rank[b.status] || byAge(a, b));
+    // Siblings: the main line always sits on top. Every other real branch follows by the most
+    // recent status date, so the branch being worked on now reads straight across the top
+    // regardless of status. Same-day ties follow the note id's date and sequence when present
+    // (generated notes are rewritten in one batch, so their mtimes do not reflect research
+    // order), then newer edits and creation order. Container buckets stay at the bottom.
+    const dayOf = (n) => n.statusDate || window.moment(n.file.stat.mtime).format('YYYY-MM-DD');
+    const isBucket = (n) => /^synthetic:bucket:/.test(String((n.fm && n.fm.cairn_id) || ''));
+    const seqOf = (n) => {
+      const m = /^[a-z]+-(\d{6})(?:-(\d+))?/.exec(String((n.fm && n.fm.cairn_id) || ''));
+      return m ? Number(m[1]) * 10000 + Number(m[2] || 0) : 0;
+    };
+    const tier = (n) => (n.status === 'main' ? 0 : isBucket(n) ? 2 : 1);
+    const byActivity = (a, b) =>
+      tier(a) - tier(b) ||
+      dayOf(b).localeCompare(dayOf(a)) ||
+      seqOf(b) - seqOf(a) ||
+      b.file.stat.mtime - a.file.stat.mtime ||
+      byAge(a, b);
+    for (const n of nodes.values()) n.children.sort(byActivity);
     roots.sort(byAge);
 
     this.nodes = nodes;
