@@ -130,7 +130,7 @@ Each subfolder of the tree folder (`Research Tree/` by default, configurable in 
 
 ### Working with the tree
 
-The tree grows from left to right. The main line always sits on the top row, exploring branches below it, and abandoned branches at the bottom. A button at the top right of the canvas switches to a top-to-bottom layout.
+The tree grows from left to right. The main line always sits on the top row, exploring branches below it, validated results after them, and abandoned branches at the bottom. Within the same status, the most recently dated nodes sit at the top, so the branch being worked on now comes first. A button at the top right of the canvas switches to a top-to-bottom layout.
 
 | Action | Mouse | Keyboard |
 |---|---|---|

@@ -626,9 +626,19 @@ class ResearchTreeView extends ItemView {
       if (n.parent) n.parent.children.push(n);
       else roots.push(n);
     }
-    // Siblings: the main line first, dead ends last, so the main line reads straight across the top.
-    const rank = { main: 0, validated: 0, exploring: 1, abandoned: 2 };
-    for (const n of nodes.values()) n.children.sort((a, b) => rank[a.status] - rank[b.status] || byAge(a, b));
+    // Siblings: active work first (main line, then exploring), finished results next, dead ends last,
+    // so the branch being worked on reads straight across the top. Within a status the most recent
+    // status date comes first and newer edits break ties; generated container buckets stay at the
+    // bottom of their group instead of crowding out real branches.
+    const dayOf = (n) => n.statusDate || window.moment(n.file.stat.mtime).format('YYYY-MM-DD');
+    const isBucket = (n) => /^synthetic:bucket:/.test(String((n.fm && n.fm.cairn_id) || ''));
+    const byActivity = (a, b) =>
+      Number(isBucket(a)) - Number(isBucket(b)) ||
+      dayOf(b).localeCompare(dayOf(a)) ||
+      b.file.stat.mtime - a.file.stat.mtime ||
+      byAge(a, b);
+    const rank = { main: 0, exploring: 1, validated: 2, abandoned: 3 };
+    for (const n of nodes.values()) n.children.sort((a, b) => rank[a.status] - rank[b.status] || byActivity(a, b));
     roots.sort(byAge);
 
     this.nodes = nodes;
